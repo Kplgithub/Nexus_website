@@ -17,7 +17,7 @@ import {
 export const metadata: Metadata = pageMetadata({
   title: 'Post Property — Sell or Rent Out Your Property',
   description:
-    'Owners, agents and builders can list property for sale or rent on NEXUS Estate. Agents and builders get 5 free listings. Every listing is reviewed before it goes live.',
+    'Owners, agents and builders in Jaipur can list property for sale or rent on NEXUS Estate. Agents and builders get 5 free listings, each one reviewed.',
   path: '/post-property',
 });
 

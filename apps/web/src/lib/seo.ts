@@ -70,7 +70,9 @@ export function propertyHeadline(p: Pick<PublicProperty, 'title' | 'locality' | 
   const loc = p.locality.name;
   const city = p.city.name;
   if (has(loc)) return has(city) ? t : `${t}, ${city}`;
-  if (has(city)) return `${t}, ${loc}`;
+  // City already named: adding the area after it reads oddly ("... Road, Jaipur,
+  // Ajmer Road") and pushes the title past 60 characters.
+  if (has(city)) return t;
   return `${t} in ${loc}, ${city}`;
 }
 

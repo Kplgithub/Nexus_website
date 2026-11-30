@@ -177,7 +177,16 @@ export async function profileMetadata(role: ProfileRole, slug: string): Promise<
     title: `${name}: ${role === 'agent' ? 'property agent' : 'builder'} in ${p.city?.name ?? 'Jaipur'}`,
     description:
       p.about?.slice(0, 160) ||
-      `${name} on NEXUS Estate: ${p.counts.sale} for sale, ${p.counts.rent} for rent${role === 'builder' ? `, ${p.counts.projects} projects` : ''}.`,
+      `${name}, ${role === 'agent' ? 'property agent' : 'builder'} in ${p.city?.name ?? 'Jaipur'} on NEXUS Estate. ${
+        [
+          p.counts.sale ? `${p.counts.sale} for sale` : '',
+          p.counts.rent ? `${p.counts.rent} for rent` : '',
+          role === 'builder' && p.counts.projects ? `${p.counts.projects} projects` : '',
+        ]
+          .filter(Boolean)
+          .join(', ')
+          .replace(/^./, (c) => c.toUpperCase()) || 'See their listings'
+      }. View photos and contact them directly.`,
     path: `${WORDS[role].root}/${p.slug}`,
     image: p.logoUrl ?? undefined,
     index: live > 0,
