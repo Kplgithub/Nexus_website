@@ -14,7 +14,7 @@ import { useApi } from '@/components/admin/useApi';
 import { useSession } from '@/components/session/SessionProvider';
 import { PartnerBadge, RefreshedChip } from '@/components/property/plan-perks';
 import {
-  AutoRenewToggle,
+  AutoRenewNote,
   canAutoRenew,
   offerFor,
   offerSpan,
@@ -525,7 +525,8 @@ export function PlansPopup({ delays = POPUP_DELAYS_MS }: { delays?: number[] }) 
   const [view, setView] = useState<'plans' | 'sample'>('plans');
   const [paid, setPaid] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
-  const [autoRenew, setAutoRenew] = useState(true);
+  // Plans are always bought with auto-renew (card mandate or UPI Autopay).
+  const autoRenew = true;
   const { buyPlan, busy, msg } = useCheckout(() => {
     setPaid(true);
     setOpen(false);
@@ -618,9 +619,7 @@ export function PlansPopup({ delays = POPUP_DELAYS_MS }: { delays?: number[] }) 
         )}
         {view === 'plans' && (data?.onlineEnabled ?? false) && plans.some(canAutoRenew) && (
           <div className="mx-5 mt-12 lg:mx-9 lg:mt-14">
-            <AutoRenewToggle
-              on={autoRenew}
-              onChange={setAutoRenew}
+            <AutoRenewNote
               offer={plans.some((p) => offerFor(data?.offer, p, true)) ? data?.offer : null}
             />
           </div>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect } from 'react';
 import {
   SEARCH_RANKS,
   type MyAutopay,
@@ -16,7 +16,7 @@ import { useApi } from '@/components/admin/useApi';
 import { SectionTitle, useDashboardData } from '@/components/dashboard/DashboardShell';
 import {
   AutopayBox,
-  AutoRenewToggle,
+  AutoRenewNote,
   canAutoRenew,
   MembershipHeader,
   offerFor,
@@ -108,7 +108,6 @@ function MyPlan() {
   const oldFeatureLink = params.get('feature');
   const { data, error, reload } = useApi<Res>('/me/plans');
   const dash = useDashboardData();
-  const [autoRenew, setAutoRenew] = useState(true);
   const { buyPlan, busy, msg } = useCheckout(() => {
     reload();
     dash.reload();
@@ -136,8 +135,8 @@ function MyPlan() {
   // Auto-renew already on (or waiting on the bank): new buys are one-time payments.
   const autopayOn = !!data?.autopay && data.autopay.status !== 'halted';
   const offerAutoRenew = !!data?.onlineEnabled && !autopayOn && paidPlans.some(canAutoRenew);
-  const auto = offerAutoRenew && autoRenew;
-  // The offer shows on the tick even when it is off, so people see what they would get.
+  // Every plan buy is auto-renew (no tick), unless auto-renew is already on.
+  const auto = offerAutoRenew;
   const offer = offerAutoRenew ? (data?.offer ?? null) : null;
   const hasOffer = !!offer && paidPlans.some((p) => offerFor(offer, p, true));
 
@@ -202,12 +201,7 @@ function MyPlan() {
         )}
 
         {offerAutoRenew && (
-          <AutoRenewToggle
-            on={autoRenew}
-            onChange={setAutoRenew}
-            offer={hasOffer ? offer : null}
-            className="mb-5 max-w-3xl"
-          />
+          <AutoRenewNote offer={hasOffer ? offer : null} className="mb-5 max-w-3xl" />
         )}
 
         {data && (
