@@ -112,7 +112,7 @@ function MyPlan() {
   const { buyPlan, busy, msg } = useCheckout(() => {
     reload();
     dash.reload();
-  });
+  }, true);
 
   // Old links (/dashboard/plans?feature=<id>) now open the Feature a listing page.
   useEffect(() => {

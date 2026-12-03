@@ -33,7 +33,7 @@ function FeatureListing() {
   const { pay, busy, msg } = useCheckout(() => {
     live.reload();
     dash.reload();
-  });
+  }, true);
 
   const listings = live.data ?? [];
   const [now] = useState(() => Date.now());
