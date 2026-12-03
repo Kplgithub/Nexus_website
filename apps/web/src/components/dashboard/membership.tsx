@@ -60,10 +60,10 @@ export const offerSpan = (months: number) =>
  */
 export function offerFor(
   offer: MyPlanOffer | undefined,
-  plan: Pick<Plan, 'price' | 'durationDays'>,
+  plan: Pick<Plan, 'price' | 'durationDays'> & { offerOn?: boolean },
   autoRenew: boolean,
 ) {
-  if (!offer || !autoRenew || !canAutoRenew(plan)) return null;
+  if (!offer || !autoRenew || !canAutoRenew(plan) || plan.offerOn === false) return null;
   if (plan.durationDays > PLAN_OFFER_MAX_PLAN_DAYS || offer.price >= plan.price) return null;
   return offer;
 }

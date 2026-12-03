@@ -7,6 +7,7 @@ import {
   AUTO_REFRESH_DAYS,
   LISTING_ROLES,
   MAX_COMPARE_PLANS,
+  PLAN_OFFER_MAX_PLAN_DAYS,
   SEARCH_RANKS,
   USER_ROLE_LABELS,
   type AdminWebsiteUser,
@@ -156,6 +157,7 @@ function Inner() {
                   For: {p.roles.map((r) => USER_ROLE_LABELS[r]).join(', ')}
                 </li>
               </ul>
+              {p.price > 0 && <PlanOfferSwitch plan={p} onDone={() => plans.reload()} />}
               <div className="mt-auto pt-3 text-right">
                 <button
                   type="button"
@@ -272,6 +274,59 @@ function Inner() {
   );
 }
 
+/** Per-plan switch: does the first month offer apply to this plan? */
+function PlanOfferSwitch({ plan, onDone }: { plan: Plan; onDone: () => void }) {
+  const { toast } = useAdmin();
+  const [busy, setBusy] = useState(false);
+  const fits = plan.durationDays <= PLAN_OFFER_MAX_PLAN_DAYS;
+  async function flip() {
+    setBusy(true);
+    try {
+      await apiFetch(`/admin/plans/${plan.id}`, {
+        method: 'PATCH',
+        body: { offerOn: !plan.offerOn },
+      });
+      toast(
+        plan.offerOn
+          ? `First month offer is off for ${plan.name}.`
+          : `First month offer is on for ${plan.name}.`,
+      );
+      onDone();
+    } catch (err) {
+      toast(errMsg(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-surface px-3 py-2 text-sm">
+      <span>
+        <b className="block">First month offer</b>
+        <span className="text-xs text-ink-muted">
+          {!fits
+            ? 'Only for monthly plans'
+            : plan.offerOn
+              ? 'On for this plan'
+              : 'Off for this plan'}
+        </span>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={plan.offerOn}
+        aria-label={`First month offer for ${plan.name}`}
+        disabled={busy || !fits}
+        onClick={() => void flip()}
+        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${plan.offerOn && fits ? 'bg-success' : 'bg-line-strong'}`}
+      >
+        <span
+          className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${plan.offerOn && fits ? 'left-[22px]' : 'left-0.5'}`}
+        />
+      </button>
+    </div>
+  );
+}
+
 /**
  * First-month offer: new subscribers pay this for the first month(s) of a monthly plan,
  * then auto-renew takes the full plan price. Only with auto-renew.
@@ -359,7 +414,8 @@ function FirstMonthOffer() {
           {busy ? 'Saving…' : 'Save offer'}
         </button>
         <p className="basis-full text-sm text-ink-muted">
-          New owners, agents and builders who never had a paid plan pay this price for the first{' '}
+          Turn it on or off for each plan on the plan cards above. New owners, agents and builders
+          who never had a paid plan pay this price for the first{' '}
           {Number(vMonths) > 1 ? `${vMonths} months` : 'month'} of a monthly plan, with auto-renew
           (card or UPI Autopay). After that the full plan price is taken by itself each month. Once
           per person. People already on a plan are not changed.
@@ -759,6 +815,7 @@ function PlanForm({
     partnerBadge: plan?.partnerBadge ?? false,
     autoRefreshDays: (plan?.autoRefreshDays ?? 0) as AutoRefreshDays,
     recommended: plan?.recommended ?? false,
+    offerOn: plan?.offerOn ?? true,
     roles: plan?.roles ?? ([...LISTING_ROLES] as UserRole[]),
     active: plan?.active ?? true,
   });
@@ -780,6 +837,7 @@ function PlanForm({
       partnerBadge: f.partnerBadge,
       autoRefreshDays: f.autoRefreshDays,
       recommended: f.recommended,
+      offerOn: f.offerOn,
       roles: f.roles,
       active: f.active,
     };
@@ -920,6 +978,14 @@ function PlanForm({
               onChange={(e) => setF({ ...f, recommended: e.target.checked })}
             />
             Mark as &ldquo;Most chosen&rdquo; (only one plan)
+          </label>
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={f.offerOn}
+              onChange={(e) => setF({ ...f, offerOn: e.target.checked })}
+            />
+            First month offer on this plan (monthly plans only)
           </label>
         </div>
         <p className="rounded-lg bg-surface p-3 text-xs text-ink-muted">
