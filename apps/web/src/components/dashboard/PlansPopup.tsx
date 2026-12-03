@@ -9,6 +9,7 @@ import {
   type MyPlanOffer,
   type MySubscription,
   type Plan,
+  type PlanUsage,
 } from '@nexus/shared';
 import { useApi } from '@/components/admin/useApi';
 import { useSession } from '@/components/session/SessionProvider';
@@ -27,6 +28,7 @@ type Res = {
   plans: Plan[];
   subscription: MySubscription;
   offer?: MyPlanOffer;
+  usage?: PlanUsage;
   onlineEnabled: boolean;
 };
 
@@ -513,7 +515,8 @@ function PlansView({
 }
 
 /**
- * Plans popup for Post Property. Shows only to owners, agents and builders with no plan on,
+ * Plans popup for Post Property. Shows only to owners, agents and builders with no plan on
+ * and no free listing left,
  * on the timings in POPUP_DELAYS_MS. Nothing shows if the plans do not load.
  */
 export function PlansPopup({ delays = POPUP_DELAYS_MS }: { delays?: number[] }) {
@@ -537,7 +540,10 @@ export function PlansPopup({ delays = POPUP_DELAYS_MS }: { delays?: number[] }) 
   const plans = (data?.plans ?? [])
     .filter((p) => p.price > 0 && p.roles.includes(user?.role as ListingRole))
     .slice(0, MAX_COMPARE_PLANS);
-  const eligible = lister && !!data && !data.subscription && plans.length > 0 && !paid;
+  // Agents and builders with free listings left can still post, so the popup waits till they run out.
+  const slotsLeft = !!data?.usage && data.usage.listings.used < data.usage.listings.limit;
+  const eligible =
+    lister && !!data && !data.subscription && !slotsLeft && plans.length > 0 && !paid;
 
   // Schedule the next showing: 25 s on arrival, then 1 min and 2 min after each close.
   useEffect(() => {
