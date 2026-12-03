@@ -198,7 +198,7 @@ export function useCheckout(onPaid: () => void) {
         if (o)
           return data.pending
             ? `${rupees(o.price)} received. Your plan switches on in a minute or two.`
-            : `${rupees(o.price)} received. ${plan.name} is on for ${o.days} days. After that ${rupees(o.planPrice)} is taken by auto-renew; turn it off any time.`;
+            : `${rupees(o.price)} received. ${plan.name} is on for ${o.days} days. After that ${rupees(o.planPrice)} is taken by auto-renew each month.`;
         return data.pending
           ? 'Payment received. Your plan switches on in a minute or two.'
           : `${done} Auto-renew is on.`;
@@ -243,8 +243,7 @@ export function AutoRenewNote({
         </b>
         <span className="text-ink-muted">
           Your card is saved securely by Razorpay, or UPI Autopay is set up with one UPI PIN. You
-          get a message before each payment. You can turn auto-renew off any time from Plan &amp;
-          usage.
+          get a message before each payment.
         </span>
       </span>
     </div>
@@ -299,8 +298,7 @@ export function OfferBanner({
             Your {span} for just {rupees(offer.price)}
           </p>
           <p className="mt-1 text-sm text-white/80">
-            Then {rupees(planPrice)}/month by auto-renew after {after}. Card or UPI Autopay, turn it
-            off any time.
+            Then {rupees(planPrice)}/month by auto-renew after {after}. Card or UPI Autopay.
           </p>
         </div>
         <div className="flex shrink-0 items-end gap-3">
@@ -322,11 +320,8 @@ const methodText = (a: NonNullable<MyAutopay>) =>
       ? `Saved card · ${a.methodLabel ?? 'Card'}`
       : 'Card or UPI';
 
-/** Auto-renew status on Plan & usage, with the button to turn it off. */
-export function AutopayBox({ autopay, onChange }: { autopay: MyAutopay; onChange: () => void }) {
-  const [asking, setAsking] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+/** Auto-renew status on Plan & usage. Users cannot switch it off here (admin can). */
+export function AutopayBox({ autopay }: { autopay: MyAutopay }) {
   if (!autopay) return null;
   const a = autopay;
   const halted = a.status === 'halted';
@@ -336,79 +331,24 @@ export function AutopayBox({ autopay, onChange }: { autopay: MyAutopay; onChange
     : pending
       ? 'border-accent/40 bg-accent-50'
       : 'border-brand/25 bg-brand-50';
-
-  async function turnOff() {
-    setBusy(true);
-    setErr(null);
-    try {
-      await apiFetch('/me/autopay/cancel', { method: 'POST' });
-      onChange();
-    } catch (e) {
-      setErr(errMsg(e));
-    } finally {
-      setBusy(false);
-      setAsking(false);
-    }
-  }
-
   return (
     <div className={`rounded-2xl border p-4 sm:p-5 ${tone}`}>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-ink-muted">
-            Auto-renew
-          </p>
-          <p className="text-lg font-bold leading-tight text-brand-900 sm:text-xl">
-            {halted ? 'Stopped by the bank' : pending ? 'Payment did not go through' : 'On'}
-            <span className="font-semibold text-ink-soft"> · {methodText(a)}</span>
-          </p>
-          <p
-            className={`mt-0.5 text-sm font-semibold ${halted ? 'text-danger' : pending ? 'text-accent-700' : 'text-ink-soft'}`}
-          >
-            {halted
-              ? 'The bank could not take the payment after several tries. Renew below to keep your plan.'
-              : pending
-                ? 'The bank will try again. Your plan stays on for 3 more days.'
-                : a.nextChargeAt
-                  ? `Next ${rupees(a.amount)} for ${a.planName} around ${longDate(a.nextChargeAt)}`
-                  : `${rupees(a.amount)} for ${a.planName}, taken when your plan ends`}
-          </p>
-        </div>
-        {asking ? (
-          <div className="flex w-full gap-2 sm:w-auto">
-            <button
-              type="button"
-              className="btn btn-outline flex-1 sm:flex-none"
-              disabled={busy}
-              onClick={() => setAsking(false)}
-            >
-              Keep it on
-            </button>
-            <button
-              type="button"
-              className="btn flex-1 bg-danger text-white hover:bg-danger/90 sm:flex-none"
-              disabled={busy}
-              onClick={() => void turnOff()}
-            >
-              {busy ? 'Turning off…' : 'Yes, turn off'}
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="btn btn-outline w-full sm:w-auto"
-            onClick={() => setAsking(true)}
-          >
-            Turn off auto-renew
-          </button>
-        )}
-      </div>
-      {asking && (
-        <p className="mt-3 text-sm text-ink-soft">
-          No more automatic payments. The days you have paid for stay.
-        </p>
-      )}
-      {err && <p className="mt-3 text-sm text-danger">{err}</p>}
+      <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-ink-muted">Auto-renew</p>
+      <p className="text-lg font-bold leading-tight text-brand-900 sm:text-xl">
+        {halted ? 'Stopped by the bank' : pending ? 'Payment did not go through' : 'On'}
+        <span className="font-semibold text-ink-soft"> · {methodText(a)}</span>
+      </p>
+      <p
+        className={`mt-0.5 text-sm font-semibold ${halted ? 'text-danger' : pending ? 'text-accent-700' : 'text-ink-soft'}`}
+      >
+        {halted
+          ? 'The bank could not take the payment after several tries. Renew below to keep your plan.'
+          : pending
+            ? 'The bank will try again. Your plan stays on for 3 more days.'
+            : a.nextChargeAt
+              ? `Next ${rupees(a.amount)} for ${a.planName} around ${longDate(a.nextChargeAt)}`
+              : `${rupees(a.amount)} for ${a.planName}, taken when your plan ends`}
+      </p>
     </div>
   );
 }
