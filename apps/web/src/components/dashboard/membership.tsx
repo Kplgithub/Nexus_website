@@ -217,14 +217,19 @@ export function useCheckout(onPaid: () => void) {
 export function AutoRenewNote({
   className = '',
   offer,
+  planPrice,
 }: {
   className?: string;
   /** The first-month offer the user can take. */
   offer?: MyPlanOffer;
+  /** Price of the plan the offer is shown for (struck through, savings). */
+  planPrice?: number;
 }) {
+  if (offer && planPrice)
+    return <OfferBanner offer={offer} planPrice={planPrice} className={className} />;
   return (
     <div
-      className={`flex items-start gap-3 rounded-2xl border p-4 ${offer ? 'border-accent/50 bg-gradient-to-r from-accent-50 to-white' : 'border-line bg-white'} ${className}`}
+      className={`flex items-start gap-3 rounded-2xl border border-line bg-white p-4 ${className}`}
     >
       <span
         aria-hidden
@@ -234,17 +239,78 @@ export function AutoRenewNote({
       </span>
       <span className="text-sm">
         <b className="block text-[15px] text-brand-900">
-          {offer
-            ? `${offerSpan(offer.months)[0]!.toUpperCase()}${offerSpan(offer.months).slice(1)} for ${rupees(offer.price)} · auto-renew`
-            : 'Plan renews by itself with card or UPI Autopay'}
+          Plan renews by itself with card or UPI Autopay
         </b>
         <span className="text-ink-muted">
-          {offer
-            ? `Pay ${rupees(offer.price)} now with card or UPI Autopay. After ${offer.months > 1 ? `${offer.months} months` : '1 month'}, the plan price is taken by itself each month, with a message before each payment.`
-            : 'Your card is saved securely by Razorpay, or UPI Autopay is set up with one UPI PIN. You get a message before each payment.'}{' '}
-          You can turn auto-renew off any time from Plan &amp; usage.
+          Your card is saved securely by Razorpay, or UPI Autopay is set up with one UPI PIN. You
+          get a message before each payment. You can turn auto-renew off any time from Plan &amp;
+          usage.
         </span>
       </span>
+    </div>
+  );
+}
+
+/** "Save ₹598" pill. */
+export function SavePill({ amount, className = '' }: { amount: number; className?: string }) {
+  if (amount <= 0) return null;
+  return (
+    <span
+      className={`inline-flex items-center rounded-full bg-success px-2.5 py-0.5 text-xs font-extrabold text-white ${className}`}
+    >
+      Save {rupees(amount)}
+    </span>
+  );
+}
+
+/** Big first-month offer banner shown above the plans. */
+export function OfferBanner({
+  offer,
+  planPrice,
+  className = '',
+}: {
+  offer: NonNullable<MyPlanOffer>;
+  planPrice: number;
+  className?: string;
+}) {
+  const span = offerSpan(offer.months);
+  const after = offer.months > 1 ? `${offer.months} months` : '1 month';
+  return (
+    <div
+      className={`relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 via-brand to-[#2f5fd8] p-5 text-white shadow-[0_12px_30px_rgba(30,64,175,0.25)] sm:p-6 ${className}`}
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-white/10"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -bottom-16 right-16 h-32 w-32 rounded-full bg-accent/30"
+      />
+      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+        <div className="min-w-0 sm:flex-1">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gradient-to-r from-accent to-orange-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.1em]">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden>
+              <path d="M21.4 11.6 12.4 2.6A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7c0 .5.2 1 .6 1.4l9 9a2 2 0 0 0 2.8 0l7-7a2 2 0 0 0 0-2.8ZM6.5 8A1.5 1.5 0 1 1 6.5 5a1.5 1.5 0 0 1 0 3Z" />
+            </svg>
+            Limited offer · new members
+          </span>
+          <p className="mt-2.5 text-[1.45rem] font-extrabold leading-tight sm:text-[1.75rem]">
+            Your {span} for just {rupees(offer.price)}
+          </p>
+          <p className="mt-1 text-sm text-white/80">
+            Then {rupees(planPrice)}/month by auto-renew after {after}. Card or UPI Autopay, turn it
+            off any time.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-end gap-3">
+          <span className="pb-1 text-xl font-bold text-white/60 line-through decoration-accent decoration-[3px]">
+            {rupees(planPrice)}
+          </span>
+          <span className="font-display text-[3.2rem] leading-none">{rupees(offer.price)}</span>
+          <SavePill amount={planPrice - offer.price} className="mb-1.5" />
+        </div>
+      </div>
     </div>
   );
 }

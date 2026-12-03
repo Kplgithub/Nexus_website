@@ -24,6 +24,7 @@ import {
   PayMessage,
   PlanValidity,
   rupees,
+  SavePill,
   useCheckout,
 } from '@/components/dashboard/membership';
 
@@ -201,7 +202,11 @@ function MyPlan() {
         )}
 
         {offerAutoRenew && (
-          <AutoRenewNote offer={hasOffer ? offer : null} className="mb-5 max-w-3xl" />
+          <AutoRenewNote
+            offer={hasOffer ? offer : null}
+            planPrice={paidPlans.find((p) => offerFor(offer, p, true))?.price}
+            className="mb-6"
+          />
         )}
 
         {data && (
@@ -214,9 +219,15 @@ function MyPlan() {
               return (
                 <article
                   key={p.id}
-                  className={`relative flex w-[82%] shrink-0 snap-center flex-col rounded-3xl p-6 sm:w-auto ${highlight ? 'border-2 border-brand bg-gradient-to-b from-brand-50 to-white to-40%' : 'border border-line bg-white'}`}
+                  className={`relative flex w-[82%] shrink-0 snap-center flex-col rounded-3xl p-6 sm:w-auto ${deal ? 'overflow-hidden border-2 border-accent bg-gradient-to-b from-accent-50 to-white to-45% pt-12 shadow-[0_14px_34px_rgba(249,115,22,0.18)]' : highlight ? 'border-2 border-brand bg-gradient-to-b from-brand-50 to-white to-40%' : 'border border-line bg-white'}`}
                 >
-                  {highlight && (
+                  {deal && (
+                    <span className="absolute inset-x-0 top-0 bg-gradient-to-r from-accent to-orange-400 py-1.5 text-center text-xs font-extrabold uppercase tracking-[0.12em] text-white">
+                      Offer · {offerSpan(deal.months)} {rupees(deal.price)}
+                    </span>
+                  )}
+                  {/* The offer strip takes the top; an offer card is never the active plan. */}
+                  {highlight && !deal && (
                     <span className="absolute right-4 top-4 rounded-full bg-gradient-to-r from-accent to-orange-400 px-3 py-1 text-xs font-bold text-white">
                       ★ {isActive ? 'Active' : 'Recommended'}
                     </span>
@@ -226,16 +237,23 @@ function MyPlan() {
                   </p>
                   {deal ? (
                     <>
-                      <p className="mt-2 flex flex-wrap items-end gap-x-1.5">
-                        <span className="font-display text-5xl leading-none text-brand-900">
+                      <p className="mt-2 flex flex-wrap items-center gap-2">
+                        <span className="text-2xl font-bold text-ink-muted line-through decoration-danger decoration-[2.5px]">
+                          {rupees(p.price)}
+                        </span>
+                        <SavePill amount={p.price - deal.price} />
+                      </p>
+                      <p className="mt-1 flex flex-wrap items-end gap-x-1.5">
+                        <span className="font-display text-6xl leading-none text-brand-900">
                           {rupees(deal.price)}
                         </span>
-                        <span className="pb-1 font-semibold text-ink-muted">
-                          {offerSpan(deal.months)}
+                        <span className="pb-1.5 font-semibold text-ink-muted">
+                          for the {offerSpan(deal.months)}
                         </span>
                       </p>
-                      <p className="mt-1.5 text-sm font-semibold text-accent-700">
-                        Then {rupees(p.price)} / {period(p.durationDays)} · auto-renew
+                      <p className="mt-2 rounded-lg bg-white/80 px-3 py-1.5 text-sm font-semibold text-accent-700 ring-1 ring-accent/25">
+                        Then {rupees(p.price)} / {period(p.durationDays)} · auto-renew, stop any
+                        time
                       </p>
                     </>
                   ) : (
@@ -287,7 +305,7 @@ function MyPlan() {
                   ) : (
                     <button
                       type="button"
-                      className={`btn mt-auto w-full py-3.5 ${highlight ? 'btn-accent' : 'btn-outline'}`}
+                      className={`btn mt-auto w-full py-3.5 ${highlight || deal ? 'btn-accent' : 'btn-outline'}`}
                       disabled={!data.onlineEnabled || busy !== null}
                       onClick={() =>
                         void buyPlan(p, auto, `Payment received. ${p.name} is now active.`)
@@ -296,7 +314,7 @@ function MyPlan() {
                       {busy === p.id
                         ? 'Opening…'
                         : deal
-                          ? `Start for ${rupees(deal.price)}`
+                          ? `Get offer · Start for ${rupees(deal.price)}`
                           : isActive
                             ? `Renew for ${rupees(p.price)}`
                             : `${sub ? 'Switch' : 'Upgrade'} for ${rupees(p.price)}`}

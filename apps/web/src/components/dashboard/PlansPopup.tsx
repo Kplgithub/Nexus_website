@@ -20,6 +20,7 @@ import {
   offerSpan,
   PayMessage,
   rupees,
+  SavePill,
   useCheckout,
 } from './membership';
 
@@ -285,12 +286,17 @@ function PlansView({
                       </span>
                     )}
                     <span className="block text-lg font-extrabold text-brand-900">{p.name}</span>
-                    <span className="mt-1.5 block h-5 text-sm font-semibold text-ink-muted line-through">
+                    <span
+                      className={`mt-1.5 block h-6 font-semibold text-ink-muted line-through ${deal(p) ? 'text-lg decoration-danger decoration-2' : 'text-sm'}`}
+                    >
                       {deal(p) ? rupees(p.price) : p.mrp > p.price ? rupees(p.mrp) : ''}
                     </span>
-                    <span className="block text-[2rem] font-extrabold leading-tight text-ink">
+                    <span
+                      className={`block font-extrabold leading-tight ${deal(p) ? 'text-[2.6rem] text-accent-700' : 'text-[2rem] text-ink'}`}
+                    >
                       {rupees(deal(p)?.price ?? p.price)}
                     </span>
+                    {deal(p) && <SavePill amount={p.price - deal(p)!.price} className="my-1" />}
                     <span className="block text-[13px] text-ink-muted">
                       {deal(p)
                         ? `${offerSpan(deal(p)!.months)}, then ${rupees(p.price)}/month`
@@ -298,7 +304,7 @@ function PlansView({
                     </span>
                     <button
                       type="button"
-                      className={`btn mt-3.5 w-full py-2.5 ${rec ? 'btn-accent' : 'btn-primary'}`}
+                      className={`btn mt-3.5 w-full py-2.5 ${rec || deal(p) ? 'btn-accent' : 'btn-primary'}`}
                       disabled={!onlineEnabled || busy !== null}
                       onClick={() => onBuy(p)}
                     >
@@ -423,7 +429,7 @@ function PlansView({
                     type="button"
                     aria-pressed={on}
                     onClick={() => setPicked(p.id)}
-                    className={`relative w-[132px] shrink-0 snap-start rounded-2xl p-3 text-left ${on ? 'border-2 border-accent bg-accent-50' : 'border border-line bg-white'}`}
+                    className={`relative w-[150px] shrink-0 snap-start rounded-2xl p-3 text-left ${on ? 'border-2 border-accent bg-accent-50' : 'border border-line bg-white'}`}
                   >
                     {rec && (
                       <span className="absolute -top-2.5 left-3 rounded-lg bg-accent px-2 py-0.5 text-[9.5px] font-extrabold tracking-wider text-white">
@@ -433,12 +439,17 @@ function PlansView({
                     <span className="block text-[15px] font-extrabold text-brand-900">
                       {p.name}
                     </span>
-                    <span className="mt-1 block h-4 text-[11.5px] text-ink-muted line-through">
+                    <span
+                      className={`mt-1 block h-4 text-ink-muted line-through ${deal(p) ? 'text-[13px] font-bold decoration-danger decoration-2' : 'text-[11.5px]'}`}
+                    >
                       {deal(p) ? rupees(p.price) : p.mrp > p.price ? rupees(p.mrp) : ''}
                     </span>
-                    <span className="block text-[1.35rem] font-extrabold">
+                    <span
+                      className={`block font-extrabold ${deal(p) ? 'text-[1.7rem] leading-tight text-accent-700' : 'text-[1.35rem]'}`}
+                    >
                       {rupees(deal(p)?.price ?? p.price)}
                     </span>
+                    {deal(p) && <SavePill amount={p.price - deal(p)!.price} className="my-0.5" />}
                     <span className="block text-[11.5px] text-ink-muted">
                       {deal(p)
                         ? `${offerSpan(deal(p)!.months)}, then ${rupees(p.price)}/month`
@@ -481,14 +492,14 @@ function PlansView({
             <div className="sticky bottom-0 border-t border-[#eef1f6] bg-white px-5 pb-4 pt-3 shadow-[0_-6px_20px_rgba(15,23,42,0.06)]">
               <button
                 type="button"
-                className={`btn w-full py-3.5 text-base ${sel.id === recommended ? 'btn-accent' : 'btn-primary'}`}
+                className={`btn w-full py-3.5 text-base ${sel.id === recommended || deal(sel) ? 'btn-accent' : 'btn-primary'}`}
                 disabled={!onlineEnabled || busy !== null}
                 onClick={() => onBuy(sel)}
               >
                 {busy === sel.id
                   ? 'Opening…'
                   : deal(sel)
-                    ? `Start ${sel.name} for ${rupees(deal(sel)!.price)}`
+                    ? `Start ${sel.name} for ${rupees(deal(sel)!.price)} · Save ${rupees(sel.price - deal(sel)!.price)}`
                     : `Buy ${sel.name} · ${rupees(sel.price)}`}
               </button>
               <div className="mt-2 flex justify-between text-[11.5px] text-ink-muted">
@@ -621,6 +632,7 @@ export function PlansPopup({ delays = POPUP_DELAYS_MS }: { delays?: number[] }) 
           <div className="mx-5 mt-12 lg:mx-9 lg:mt-14">
             <AutoRenewNote
               offer={plans.some((p) => offerFor(data?.offer, p, true)) ? data?.offer : null}
+              planPrice={plans.find((p) => offerFor(data?.offer, p, true))?.price}
             />
           </div>
         )}
