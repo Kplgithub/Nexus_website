@@ -15,6 +15,7 @@ import {
 import { SectionTitle } from '@/components/dashboard/DashboardShell';
 import { useSession } from '@/components/session/SessionProvider';
 import { ApiClientError, apiFetch } from '@/lib/client-api';
+import { clearListingDrafts } from '@/lib/listing-draft';
 
 type Note = { kind: 'ok' | 'error'; text: string } | null;
 
@@ -469,6 +470,7 @@ function SignOutEverywhere() {
           onClick={async () => {
             setBusy(true);
             await apiFetch('/me/logout-all', { method: 'POST' }).catch(() => undefined);
+            clearListingDrafts();
             setUser(null);
             router.push('/login');
           }}

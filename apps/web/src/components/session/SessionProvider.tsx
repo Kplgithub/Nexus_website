@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { SessionUser } from '@nexus/shared';
 import { ApiClientError, apiFetch } from '@/lib/client-api';
+import { clearListingDrafts } from '@/lib/listing-draft';
 
 type Session = {
   user: SessionUser | null;
@@ -112,6 +113,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     await apiFetch('/auth/logout', { method: 'POST' }).catch(() => undefined);
+    // The next person on this browser starts Post Property fresh.
+    clearListingDrafts();
     setUser(null);
     setSavedIds(new Set());
     router.push('/');
