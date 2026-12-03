@@ -170,6 +170,7 @@ function Inner() {
         </div>
       </section>
 
+      <FirstMonthOffer />
       <FeaturedPrices />
       <InvoiceDetails />
 
@@ -268,6 +269,103 @@ function Inner() {
         />
       )}
     </>
+  );
+}
+
+/**
+ * First-month offer: new subscribers pay this for the first month(s) of a monthly plan,
+ * then auto-renew takes the full plan price. Only with auto-renew.
+ */
+function FirstMonthOffer() {
+  const { toast } = useAdmin();
+  const settings = useApi<SiteSettings>('/admin/settings');
+  const cur = settings.data?.planOffer;
+  const [on, setOn] = useState<boolean | null>(null);
+  const [price, setPrice] = useState<string | null>(null);
+  const [months, setMonths] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const vOn = on ?? cur?.enabled ?? false;
+  const vPrice = price ?? String(cur?.price ?? '');
+  const vMonths = months ?? String(cur?.months ?? '');
+  const changed =
+    !!cur &&
+    (vOn !== cur.enabled || Number(vPrice) !== cur.price || Number(vMonths) !== cur.months);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await apiFetch('/admin/settings', {
+        method: 'PATCH',
+        body: { planOffer: { enabled: vOn, price: Number(vPrice), months: Number(vMonths) } },
+      });
+      toast('First month offer saved. The website shows it within a minute.');
+      setOn(null);
+      setPrice(null);
+      setMonths(null);
+      settings.reload();
+    } catch (err) {
+      toast(errMsg(err), 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="mb-8">
+      <h2 className="mb-3 font-sans text-lg font-bold">First month offer</h2>
+      <form className="card flex flex-wrap items-end gap-4 p-4" onSubmit={save}>
+        <label className="flex cursor-pointer items-center gap-2.5 self-center">
+          <input
+            type="checkbox"
+            className="h-5 w-5 accent-[#1E40AF]"
+            checked={vOn}
+            onChange={(e) => setOn(e.target.checked)}
+          />
+          <span className="font-semibold">Offer is on</span>
+        </label>
+        <div>
+          <label htmlFor="po-price" className="field-label">
+            Offer price (₹, with GST)
+          </label>
+          <input
+            id="po-price"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            required
+            className="field w-40"
+            value={vPrice}
+            onChange={(e) => setPrice(e.target.value)}
+          />
+        </div>
+        <div>
+          <label htmlFor="po-months" className="field-label">
+            For how many months
+          </label>
+          <input
+            id="po-months"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={12}
+            required
+            className="field w-40"
+            value={vMonths}
+            onChange={(e) => setMonths(e.target.value)}
+          />
+        </div>
+        <button type="submit" className="btn btn-primary" disabled={busy || !changed}>
+          {busy ? 'Saving…' : 'Save offer'}
+        </button>
+        <p className="basis-full text-sm text-ink-muted">
+          New owners, agents and builders who never had a paid plan pay this price for the first{' '}
+          {Number(vMonths) > 1 ? `${vMonths} months` : 'month'} of a monthly plan, with auto-renew
+          (card or UPI Autopay). After that the full plan price is taken by itself each month. Once
+          per person. People already on a plan are not changed.
+        </p>
+      </form>
+    </section>
   );
 }
 
