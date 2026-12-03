@@ -210,65 +210,42 @@ export function useCheckout(onPaid: () => void) {
   return { pay, buyPlan, busy, msg };
 }
 
-/** "Auto-renew" tick shown above the Buy buttons. */
-export function AutoRenewToggle({
-  on,
-  onChange,
+/**
+ * Plans are always bought with auto-renew (card mandate or UPI Autopay): no tick to choose.
+ * This box just tells the buyer how it works, with the first-month offer when they can take it.
+ */
+export function AutoRenewNote({
   className = '',
   offer,
 }: {
-  on: boolean;
-  onChange: (v: boolean) => void;
   className?: string;
-  /** The first-month offer the user can take; it needs this tick. */
+  /** The first-month offer the user can take. */
   offer?: MyPlanOffer;
 }) {
-  if (offer)
-    return (
-      <label
-        className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 ${on ? 'border-accent/50 bg-gradient-to-r from-accent-50 to-white' : 'border-line bg-white'} ${className}`}
-      >
-        <input
-          type="checkbox"
-          className="mt-0.5 h-5 w-5 shrink-0 accent-[#1E40AF]"
-          checked={on}
-          onChange={(e) => onChange(e.target.checked)}
-        />
-        <span className="text-sm">
-          <b className="block text-[15px] text-brand-900">
-            Auto-renew · {offerSpan(offer.months)} for {rupees(offer.price)}
-          </b>
-          <span className="text-ink-muted">
-            Pay {rupees(offer.price)} now with card or UPI Autopay. After{' '}
-            {offer.months > 1 ? `${offer.months} months` : '1 month'}, the plan price is taken by
-            itself each month, with a message before each payment. Turn it off any time.
-          </span>
-          {!on && (
-            <span className="mt-1 block font-semibold text-accent-700">
-              Without auto-renew you pay the full price now.
-            </span>
-          )}
-        </span>
-      </label>
-    );
   return (
-    <label
-      className={`flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-white p-4 ${className}`}
+    <div
+      className={`flex items-start gap-3 rounded-2xl border p-4 ${offer ? 'border-accent/50 bg-gradient-to-r from-accent-50 to-white' : 'border-line bg-white'} ${className}`}
     >
-      <input
-        type="checkbox"
-        className="mt-0.5 h-5 w-5 shrink-0 accent-[#1E40AF]"
-        checked={on}
-        onChange={(e) => onChange(e.target.checked)}
-      />
+      <span
+        aria-hidden
+        className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-white"
+      >
+        ↻
+      </span>
       <span className="text-sm">
-        <b className="block text-[15px] text-brand-900">Auto-renew with card or UPI Autopay</b>
+        <b className="block text-[15px] text-brand-900">
+          {offer
+            ? `${offerSpan(offer.months)[0]!.toUpperCase()}${offerSpan(offer.months).slice(1)} for ${rupees(offer.price)} · auto-renew`
+            : 'Plan renews by itself with card or UPI Autopay'}
+        </b>
         <span className="text-ink-muted">
-          Your card is saved securely by Razorpay, or UPI Autopay is set up with one UPI PIN. The
-          plan renews by itself; you get a message before each payment. Turn it off any time.
+          {offer
+            ? `Pay ${rupees(offer.price)} now with card or UPI Autopay. After ${offer.months > 1 ? `${offer.months} months` : '1 month'}, the plan price is taken by itself each month, with a message before each payment.`
+            : 'Your card is saved securely by Razorpay, or UPI Autopay is set up with one UPI PIN. You get a message before each payment.'}{' '}
+          You can turn auto-renew off any time from Plan &amp; usage.
         </span>
       </span>
-    </label>
+    </div>
   );
 }
 
