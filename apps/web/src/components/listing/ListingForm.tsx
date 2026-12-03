@@ -451,6 +451,16 @@ export function ListingFields({
               : s.areaUnit,
           },
     );
+  /** Farms are sale only: picking Rent with a farm type moves the form to a flat. */
+  const rentInsteadOfFarm = () =>
+    setF((s) => ({
+      ...s,
+      listingType: 'rent',
+      category: 'residential',
+      propertyType: 'apartment',
+      areaUnit: (LAND_AREA_UNITS as readonly string[]).includes(s.areaUnit) ? 'sqft' : s.areaUnit,
+      areaType: s.areaType === 'plot' ? 'carpet' : s.areaType,
+    }));
   const needsRooms = TYPES_REQUIRING_ROOMS.includes(f.propertyType);
   const locality = city?.localities.find((l) => l.slug === f.localitySlug);
   const projects = useProjectOptions(f.citySlug);
@@ -504,17 +514,12 @@ export function ListingFields({
                     key={t}
                     name="listingType"
                     checked={f.listingType === t}
-                    onChange={() => set('listingType', t)}
-                    title={t === 'sale' ? 'Sell' : 'Rent out'}
-                    text={
-                      t === 'sale'
-                        ? 'Find a buyer'
-                        : isFarm
-                          ? 'Not available for farms'
-                          : 'Find a tenant'
+                    onChange={() =>
+                      t === 'rent' && isFarm ? rentInsteadOfFarm() : set('listingType', t)
                     }
+                    title={t === 'sale' ? 'Sell' : 'Rent out'}
+                    text={t === 'sale' ? 'Find a buyer' : 'Find a tenant'}
                     Icon={t === 'sale' ? HomeIcon : KeyIcon}
-                    disabled={t === 'rent' && isFarm}
                   />
                 ))}
             </div>

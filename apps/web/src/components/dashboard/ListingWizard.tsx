@@ -16,6 +16,7 @@ import {
 } from '@nexus/shared';
 import { ApiClientError, apiFetch } from '@/lib/client-api';
 import { trackJourneyStep } from '@/lib/journey-tracker';
+import { DRAFT_PREFIX } from '@/lib/listing-draft';
 import {
   ListingFields,
   ListingPreview,
@@ -32,22 +33,26 @@ import { Pill } from './DashboardShell';
 
 type WizardStep = StepId | 'review';
 const ORDER: WizardStep[] = [...STEPS.map((s) => s.id), 'review'];
-const DRAFT_KEY = 'nexus:new-listing';
+/**
+ * The unfinished new listing is kept in the browser per account, so a different account
+ * on the same browser never gets someone else's form. Logout clears them.
+ */
+const draftKey = (userId: string | undefined) => `${DRAFT_PREFIX}:${userId ?? 'anon'}`;
 
-function readDraft(): ListingFormState | null {
+function readDraft(key: string): ListingFormState | null {
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.localStorage.getItem(DRAFT_KEY);
+    const raw = window.localStorage.getItem(key);
     // Merge over defaults so drafts saved before new fields existed still load.
     return raw ? { ...formFromListing(), ...(JSON.parse(raw) as Partial<ListingFormState>) } : null;
   } catch {
     return null;
   }
 }
-function writeDraft(f: ListingFormState | null) {
+function writeDraft(key: string, f: ListingFormState | null) {
   try {
-    if (f) window.localStorage.setItem(DRAFT_KEY, JSON.stringify(f));
-    else window.localStorage.removeItem(DRAFT_KEY);
+    if (f) window.localStorage.setItem(key, JSON.stringify(f));
+    else window.localStorage.removeItem(key);
   } catch {
     /* storage unavailable — the form still works */
   }
@@ -58,10 +63,13 @@ export function ListingWizard({ listing }: { listing?: OwnListing }) {
   const router = useRouter();
   const { user } = useSession();
   const params = useSearchParams();
+  const key = draftKey(user?.id);
   // New listings keep an in-browser copy so a refresh doesn't lose work.
   const [f, setF] = useState<ListingFormState>(() => {
     if (listing) return formFromListing(listing);
-    const start = readDraft() ?? formFromListing();
+    // The old single draft was shared by every account on the browser: drop it.
+    writeDraft(DRAFT_PREFIX, null);
+    const start = readDraft(key) ?? formFromListing();
     // Coming from the Post Property page with "Sell" or "Rent out" already picked.
     const t = params.get('type');
     return t === 'sale' || t === 'rent' ? { ...start, listingType: t } : start;
@@ -73,7 +81,7 @@ export function ListingWizard({ listing }: { listing?: OwnListing }) {
   const [cities, setCities] = useState<City[]>([]);
   // Admin can switch new farm listings off from Settings.
   const [farmsAllowed, setFarmsAllowed] = useState(true);
-  const [restored, setRestored] = useState(() => !listing && readDraft() !== null);
+  const [restored, setRestored] = useState(() => !listing && readDraft(key) !== null);
   const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -94,8 +102,8 @@ export function ListingWizard({ listing }: { listing?: OwnListing }) {
   }, []);
 
   useEffect(() => {
-    if (!listing) writeDraft(f);
-  }, [f, listing]);
+    if (!listing) writeDraft(key, f);
+  }, [f, listing, key]);
 
   const idx = ORDER.indexOf(step);
 
@@ -126,7 +134,7 @@ export function ListingWizard({ listing }: { listing?: OwnListing }) {
         ? await apiFetch<OwnListing>(`/me/properties/${listing.id}`, { method: 'PATCH', body })
         : await apiFetch<OwnListing>('/me/properties', { method: 'POST', body });
       if (!listing) {
-        writeDraft(null);
+        writeDraft(key, null);
         if (intent === 'pending') {
           trackJourneyStep({
             flow: 'listing',
@@ -150,7 +158,7 @@ export function ListingWizard({ listing }: { listing?: OwnListing }) {
             await apiFetch(`/me/properties/${listing.id}`, { method: 'PATCH', body: draft });
           } else {
             await apiFetch('/me/properties', { method: 'POST', body: draft });
-            writeDraft(null);
+            writeDraft(key, null);
           }
           router.push('/dashboard/listings?status=draft&full=1');
           router.refresh();
@@ -262,7 +270,7 @@ export function ListingWizard({ listing }: { listing?: OwnListing }) {
             type="button"
             className="font-semibold text-brand hover:underline"
             onClick={() => {
-              writeDraft(null);
+              writeDraft(key, null);
               setF(formFromListing());
               setRestored(false);
             }}
