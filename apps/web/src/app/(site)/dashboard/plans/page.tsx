@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from 'react';
 import {
   SEARCH_RANKS,
   type MyAutopay,
+  type MyPlanOffer,
   type MySubscription,
   type Payment,
   type Plan,
@@ -18,6 +19,8 @@ import {
   AutoRenewToggle,
   canAutoRenew,
   MembershipHeader,
+  offerFor,
+  offerSpan,
   PayMessage,
   PlanValidity,
   rupees,
@@ -28,6 +31,8 @@ type Res = {
   plans: Plan[];
   subscription: MySubscription;
   autopay: MyAutopay;
+  /** First-month offer this user can still take. */
+  offer: MyPlanOffer;
   payments: Payment[];
   usage: PlanUsage;
   featureAddons: { days: number; price: number; label: string }[];
@@ -132,6 +137,9 @@ function MyPlan() {
   const autopayOn = !!data?.autopay && data.autopay.status !== 'halted';
   const offerAutoRenew = !!data?.onlineEnabled && !autopayOn && paidPlans.some(canAutoRenew);
   const auto = offerAutoRenew && autoRenew;
+  // The offer shows on the tick even when it is off, so people see what they would get.
+  const offer = offerAutoRenew ? (data?.offer ?? null) : null;
+  const hasOffer = !!offer && paidPlans.some((p) => offerFor(offer, p, true));
 
   return (
     <div className="space-y-8">
@@ -194,7 +202,12 @@ function MyPlan() {
         )}
 
         {offerAutoRenew && (
-          <AutoRenewToggle on={autoRenew} onChange={setAutoRenew} className="mb-5 max-w-3xl" />
+          <AutoRenewToggle
+            on={autoRenew}
+            onChange={setAutoRenew}
+            offer={hasOffer ? offer : null}
+            className="mb-5 max-w-3xl"
+          />
         )}
 
         {data && (
@@ -203,6 +216,7 @@ function MyPlan() {
               const free = p.price === 0;
               const isActive = sub ? sub.plan.id === p.id : free;
               const highlight = isActive || (!sub && p.id === recommendedId);
+              const deal = free ? null : offerFor(offer, p, auto);
               return (
                 <article
                   key={p.id}
@@ -216,16 +230,32 @@ function MyPlan() {
                   <p className="pr-28 text-xs font-bold tracking-[0.08em] text-brand">
                     {p.name.toUpperCase()}
                   </p>
-                  <p className="mt-2 flex flex-wrap items-end gap-x-1.5">
-                    <span className="font-display text-5xl leading-none text-brand-900">
-                      {rupees(p.price)}
-                    </span>
-                    {!free && (
-                      <span className="pb-1 font-semibold text-ink-muted">
-                        / {period(p.durationDays)}
+                  {deal ? (
+                    <>
+                      <p className="mt-2 flex flex-wrap items-end gap-x-1.5">
+                        <span className="font-display text-5xl leading-none text-brand-900">
+                          {rupees(deal.price)}
+                        </span>
+                        <span className="pb-1 font-semibold text-ink-muted">
+                          {offerSpan(deal.months)}
+                        </span>
+                      </p>
+                      <p className="mt-1.5 text-sm font-semibold text-accent-700">
+                        Then {rupees(p.price)} / {period(p.durationDays)} · auto-renew
+                      </p>
+                    </>
+                  ) : (
+                    <p className="mt-2 flex flex-wrap items-end gap-x-1.5">
+                      <span className="font-display text-5xl leading-none text-brand-900">
+                        {rupees(p.price)}
                       </span>
-                    )}
-                  </p>
+                      {!free && (
+                        <span className="pb-1 font-semibold text-ink-muted">
+                          / {period(p.durationDays)}
+                        </span>
+                      )}
+                    </p>
+                  )}
                   <p className="mt-1 min-h-[2.5rem] text-sm text-ink-muted">
                     {p.description || 'Owners, agents and builders'}
                   </p>
@@ -271,9 +301,11 @@ function MyPlan() {
                     >
                       {busy === p.id
                         ? 'Opening…'
-                        : isActive
-                          ? `Renew for ${rupees(p.price)}`
-                          : `${sub ? 'Switch' : 'Upgrade'} for ${rupees(p.price)}`}
+                        : deal
+                          ? `Start for ${rupees(deal.price)}`
+                          : isActive
+                            ? `Renew for ${rupees(p.price)}`
+                            : `${sub ? 'Switch' : 'Upgrade'} for ${rupees(p.price)}`}
                     </button>
                   )}
                 </article>

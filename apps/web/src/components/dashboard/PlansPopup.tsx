@@ -6,15 +6,29 @@ import {
   MAX_COMPARE_PLANS,
   SEARCH_RANKS,
   type ListingRole,
+  type MyPlanOffer,
   type MySubscription,
   type Plan,
 } from '@nexus/shared';
 import { useApi } from '@/components/admin/useApi';
 import { useSession } from '@/components/session/SessionProvider';
 import { PartnerBadge, RefreshedChip } from '@/components/property/plan-perks';
-import { AutoRenewToggle, canAutoRenew, PayMessage, rupees, useCheckout } from './membership';
+import {
+  AutoRenewToggle,
+  canAutoRenew,
+  offerFor,
+  offerSpan,
+  PayMessage,
+  rupees,
+  useCheckout,
+} from './membership';
 
-type Res = { plans: Plan[]; subscription: MySubscription; onlineEnabled: boolean };
+type Res = {
+  plans: Plan[];
+  subscription: MySubscription;
+  offer?: MyPlanOffer;
+  onlineEnabled: boolean;
+};
 
 /**
  * When the popup opens on Post Property: 25 seconds after the page opens, then 1 minute
@@ -219,18 +233,25 @@ function PlansView({
   busy,
   onBuy,
   onSample,
+  offer = null,
+  autoRenew = false,
 }: {
   plans: Plan[];
   onlineEnabled: boolean;
   busy: string | null;
   onBuy: (p: Plan) => void;
   onSample: () => void;
+  /** First-month offer the user can take (only with the auto-renew tick). */
+  offer?: MyPlanOffer;
+  autoRenew?: boolean;
 }) {
+  const deal = (p: Plan) => offerFor(offer, p, autoRenew);
   const recommended = plans.find((p) => p.recommended)?.id ?? null;
   const [picked, setPicked] = useState(recommended ?? plans[0]?.id);
   const [compareAll, setCompareAll] = useState(false);
   const sel = plans.find((p) => p.id === picked) ?? plans[0]!;
-  const buyLabel = (p: Plan) => (busy === p.id ? 'Opening…' : 'Buy now');
+  const buyLabel = (p: Plan) =>
+    busy === p.id ? 'Opening…' : deal(p) ? `Start for ${rupees(deal(p)!.price)}` : 'Buy now';
 
   return (
     <>
@@ -265,13 +286,15 @@ function PlansView({
                     )}
                     <span className="block text-lg font-extrabold text-brand-900">{p.name}</span>
                     <span className="mt-1.5 block h-5 text-sm font-semibold text-ink-muted line-through">
-                      {p.mrp > p.price ? rupees(p.mrp) : ''}
+                      {deal(p) ? rupees(p.price) : p.mrp > p.price ? rupees(p.mrp) : ''}
                     </span>
                     <span className="block text-[2rem] font-extrabold leading-tight text-ink">
-                      {rupees(p.price)}
+                      {rupees(deal(p)?.price ?? p.price)}
                     </span>
                     <span className="block text-[13px] text-ink-muted">
-                      for {validity(p.durationDays)}
+                      {deal(p)
+                        ? `${offerSpan(deal(p)!.months)}, then ${rupees(p.price)}/month`
+                        : `for ${validity(p.durationDays)}`}
                     </span>
                     <button
                       type="button"
@@ -345,9 +368,13 @@ function PlansView({
                         }}
                       >
                         <span className="block text-[13.5px] font-extrabold">{p.name}</span>
-                        <span className="block text-base font-extrabold">{rupees(p.price)}</span>
+                        <span className="block text-base font-extrabold">
+                          {rupees(deal(p)?.price ?? p.price)}
+                        </span>
                         <span className="block text-[10.5px] font-normal text-ink-muted">
-                          {validity(p.durationDays)}
+                          {deal(p)
+                            ? `${offerSpan(deal(p)!.months)}, then ${rupees(p.price)}`
+                            : validity(p.durationDays)}
                         </span>
                         <button
                           type="button"
@@ -407,11 +434,15 @@ function PlansView({
                       {p.name}
                     </span>
                     <span className="mt-1 block h-4 text-[11.5px] text-ink-muted line-through">
-                      {p.mrp > p.price ? rupees(p.mrp) : ''}
+                      {deal(p) ? rupees(p.price) : p.mrp > p.price ? rupees(p.mrp) : ''}
                     </span>
-                    <span className="block text-[1.35rem] font-extrabold">{rupees(p.price)}</span>
+                    <span className="block text-[1.35rem] font-extrabold">
+                      {rupees(deal(p)?.price ?? p.price)}
+                    </span>
                     <span className="block text-[11.5px] text-ink-muted">
-                      {validity(p.durationDays)}
+                      {deal(p)
+                        ? `${offerSpan(deal(p)!.months)}, then ${rupees(p.price)}/month`
+                        : validity(p.durationDays)}
                     </span>
                   </button>
                 );
@@ -454,7 +485,11 @@ function PlansView({
                 disabled={!onlineEnabled || busy !== null}
                 onClick={() => onBuy(sel)}
               >
-                {busy === sel.id ? 'Opening…' : `Buy ${sel.name} · ${rupees(sel.price)}`}
+                {busy === sel.id
+                  ? 'Opening…'
+                  : deal(sel)
+                    ? `Start ${sel.name} for ${rupees(deal(sel)!.price)}`
+                    : `Buy ${sel.name} · ${rupees(sel.price)}`}
               </button>
               <div className="mt-2 flex justify-between text-[11.5px] text-ink-muted">
                 <span>Secure payment by Razorpay</span>
@@ -583,7 +618,11 @@ export function PlansPopup({ delays = POPUP_DELAYS_MS }: { delays?: number[] }) 
         )}
         {view === 'plans' && (data?.onlineEnabled ?? false) && plans.some(canAutoRenew) && (
           <div className="mx-5 mt-12 lg:mx-9 lg:mt-14">
-            <AutoRenewToggle on={autoRenew} onChange={setAutoRenew} />
+            <AutoRenewToggle
+              on={autoRenew}
+              onChange={setAutoRenew}
+              offer={plans.some((p) => offerFor(data?.offer, p, true)) ? data?.offer : null}
+            />
           </div>
         )}
         {view === 'sample' ? (
@@ -594,6 +633,8 @@ export function PlansPopup({ delays = POPUP_DELAYS_MS }: { delays?: number[] }) 
             onlineEnabled={data?.onlineEnabled ?? false}
             busy={busy}
             onSample={() => setView('sample')}
+            offer={(data?.onlineEnabled ?? false) ? data?.offer : null}
+            autoRenew={autoRenew}
             onBuy={(p) => void buyPlan(p, autoRenew, `Payment received. ${p.name} is now active.`)}
           />
         )}

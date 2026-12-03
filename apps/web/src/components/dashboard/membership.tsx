@@ -3,13 +3,15 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import type {
-  AutopayCheckout,
-  CheckoutOrder,
-  MyAutopay,
-  MySubscription,
-  Payment,
-  Plan,
+import {
+  PLAN_OFFER_MAX_PLAN_DAYS,
+  type AutopayCheckout,
+  type CheckoutOrder,
+  type MyAutopay,
+  type MyPlanOffer,
+  type MySubscription,
+  type Payment,
+  type Plan,
 } from '@nexus/shared';
 import { errMsg } from '@/components/admin/useApi';
 import { apiFetch } from '@/lib/client-api';
@@ -47,6 +49,24 @@ function loadCheckout(): Promise<RazorpayCtor> {
 /** Plans shorter than a week cannot auto-renew (Razorpay needs 7 days or more). */
 export const canAutoRenew = (p: Pick<Plan, 'price' | 'durationDays'>) =>
   p.price > 0 && p.durationDays >= 7;
+
+/** "first month" or "first 3 months". */
+export const offerSpan = (months: number) =>
+  months > 1 ? `first ${months} months` : 'first month';
+
+/**
+ * The first-month offer for this plan, when the user can take it: monthly plans only,
+ * with auto-renew, and only if it is cheaper than the plan. Same rule as the server.
+ */
+export function offerFor(
+  offer: MyPlanOffer | undefined,
+  plan: Pick<Plan, 'price' | 'durationDays'> & { offerOn?: boolean },
+  autoRenew: boolean,
+) {
+  if (!offer || !autoRenew || !canAutoRenew(plan) || plan.offerOn === false) return null;
+  if (plan.durationDays > PLAN_OFFER_MAX_PLAN_DAYS || offer.price >= plan.price) return null;
+  return offer;
+}
 
 /**
  * Opens Razorpay for a plan or a featured listing and verifies the payment afterwards.
@@ -143,17 +163,21 @@ export function useCheckout(onPaid: () => void) {
   ) {
     if (!autoRenew || !canAutoRenew(plan))
       return pay(plan.id, `/me/plans/${plan.id}/checkout`, undefined, done);
+    let offer: AutopayCheckout['offer'] = null;
     return open(
       plan.id,
       async () => {
         const { data: sub } = await apiFetch<AutopayCheckout>(`/me/plans/${plan.id}/autopay`, {
           method: 'POST',
         });
+        offer = sub.offer ?? null;
         return {
           options: {
             key: sub.keyId,
             subscription_id: sub.subscriptionId,
-            description: `${sub.planName} · auto-renew`,
+            description: offer
+              ? `${sub.planName} · ${rupees(offer.price)} for ${offer.days} days, then ${rupees(offer.planPrice)} auto-renew`
+              : `${sub.planName} · auto-renew`,
             prefill: sub.prefill,
           },
         };
@@ -170,6 +194,11 @@ export function useCheckout(onPaid: () => void) {
             },
           },
         );
+        const o = offer as AutopayCheckout['offer'];
+        if (o)
+          return data.pending
+            ? `${rupees(o.price)} received. Your plan switches on in a minute or two.`
+            : `${rupees(o.price)} received. ${plan.name} is on for ${o.days} days. After that ${rupees(o.planPrice)} is taken by auto-renew; turn it off any time.`;
         return data.pending
           ? 'Payment received. Your plan switches on in a minute or two.'
           : `${done} Auto-renew is on.`;
@@ -186,11 +215,42 @@ export function AutoRenewToggle({
   on,
   onChange,
   className = '',
+  offer,
 }: {
   on: boolean;
   onChange: (v: boolean) => void;
   className?: string;
+  /** The first-month offer the user can take; it needs this tick. */
+  offer?: MyPlanOffer;
 }) {
+  if (offer)
+    return (
+      <label
+        className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 ${on ? 'border-accent/50 bg-gradient-to-r from-accent-50 to-white' : 'border-line bg-white'} ${className}`}
+      >
+        <input
+          type="checkbox"
+          className="mt-0.5 h-5 w-5 shrink-0 accent-[#1E40AF]"
+          checked={on}
+          onChange={(e) => onChange(e.target.checked)}
+        />
+        <span className="text-sm">
+          <b className="block text-[15px] text-brand-900">
+            Auto-renew · {offerSpan(offer.months)} for {rupees(offer.price)}
+          </b>
+          <span className="text-ink-muted">
+            Pay {rupees(offer.price)} now with card or UPI Autopay. After{' '}
+            {offer.months > 1 ? `${offer.months} months` : '1 month'}, the plan price is taken by
+            itself each month, with a message before each payment. Turn it off any time.
+          </span>
+          {!on && (
+            <span className="mt-1 block font-semibold text-accent-700">
+              Without auto-renew you pay the full price now.
+            </span>
+          )}
+        </span>
+      </label>
+    );
   return (
     <label
       className={`flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-white p-4 ${className}`}
