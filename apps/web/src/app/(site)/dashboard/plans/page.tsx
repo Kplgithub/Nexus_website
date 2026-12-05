@@ -147,7 +147,7 @@ function MyPlan() {
         title={sub ? 'Your plan' : 'Choose your plan'}
         text={
           sub
-            ? `${sub.plan.name} is active. Renew any time; new days add on at the end.`
+            ? `${sub.plan.name} is active${autopayOn ? ' and renews by itself' : ''}.`
             : 'Start free. Go Premium when you need more.'
         }
       />
@@ -165,15 +165,7 @@ function MyPlan() {
           }
         />
       )}
-      {data?.autopay && (
-        <AutopayBox
-          autopay={data.autopay}
-          onChange={() => {
-            reload();
-            dash.reload();
-          }}
-        />
-      )}
+      {data?.autopay && <AutopayBox autopay={data.autopay} />}
       {savedListing && (
         <div className="flex items-center gap-4 rounded-2xl border border-success/30 bg-success-50 p-5">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-success text-lg font-bold text-white">
@@ -302,6 +294,12 @@ function MyPlan() {
                         ? 'On again when your paid plan ends'
                         : 'Your current plan · on by itself'}
                     </span>
+                  ) : isActive ? (
+                    // The plan they are on: no renew button while it runs; it renews by
+                    // itself, and "Renew" shows once the plan has ended.
+                    <span className="btn mt-auto w-full cursor-default gap-2 border border-success/30 bg-success-50 py-3.5 font-bold text-success">
+                      <span aria-hidden>✓</span> Current plan
+                    </span>
                   ) : (
                     <button
                       type="button"
@@ -315,7 +313,7 @@ function MyPlan() {
                         ? 'Opening…'
                         : deal
                           ? `Get offer · Start for ${rupees(deal.price)}`
-                          : isActive
+                          : !sub && p.id === lastPlanId
                             ? `Renew for ${rupees(p.price)}`
                             : `${sub ? 'Switch' : 'Upgrade'} for ${rupees(p.price)}`}
                     </button>
