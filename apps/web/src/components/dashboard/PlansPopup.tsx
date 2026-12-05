@@ -545,7 +545,7 @@ export function PlansPopup({ delays = POPUP_DELAYS_MS }: { delays?: number[] }) 
     setPaid(true);
     setOpen(false);
     reload();
-  });
+  }, open);
 
   // The free (₹0) plan is on by itself, so the popup only offers paid plans.
   const plans = (data?.plans ?? [])

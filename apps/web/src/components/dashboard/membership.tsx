@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   PLAN_OFFER_MAX_PLAN_DAYS,
   type AutopayCheckout,
@@ -32,17 +32,47 @@ export const rupees = (n: number) => (n === 0 ? 'Free' : `₹${n.toLocaleString(
 export const longDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
+const CHECKOUT_JS = 'https://checkout.razorpay.com/v1/checkout.js';
+let checkoutLoading: Promise<RazorpayCtor> | null = null;
+
+/** Loads Razorpay's checkout script once; a failed load can be tried again. */
 function loadCheckout(): Promise<RazorpayCtor> {
   const w = window as unknown as { Razorpay?: RazorpayCtor };
   if (w.Razorpay) return Promise.resolve(w.Razorpay);
-  return new Promise((resolve, reject) => {
+  if (checkoutLoading) return checkoutLoading;
+  checkoutLoading = new Promise<RazorpayCtor>((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    s.src = CHECKOUT_JS;
+    s.async = true;
     s.onload = () =>
       w.Razorpay ? resolve(w.Razorpay) : reject(new Error('Payment window did not load'));
-    s.onerror = () =>
+    s.onerror = () => {
+      s.remove();
       reject(new Error('Payment window did not load. Check your internet and try again.'));
+    };
     document.body.appendChild(s);
+  }).catch((err: unknown) => {
+    checkoutLoading = null;
+    throw err;
+  });
+  return checkoutLoading;
+}
+
+/**
+ * Fetches the payment window ahead of the click (script + a warm connection to Razorpay),
+ * so tapping a price opens it at once instead of downloading it first.
+ */
+function preloadCheckout() {
+  for (const href of ['https://checkout.razorpay.com', 'https://api.razorpay.com']) {
+    if (document.querySelector(`link[rel="preconnect"][href="${href}"]`)) continue;
+    const l = document.createElement('link');
+    l.rel = 'preconnect';
+    l.href = href;
+    l.crossOrigin = 'anonymous';
+    document.head.appendChild(l);
+  }
+  loadCheckout().catch(() => {
+    // Tried again on the click, which shows the error if it still fails.
   });
 }
 
@@ -72,10 +102,15 @@ export function offerFor(
  * Opens Razorpay for a plan or a featured listing and verifies the payment afterwards.
  * `buyPlan` with auto-renew opens it on a subscription: a card is saved as a mandate and
  * UPI becomes UPI Autopay. One-time payments offer to save the card for next time.
+ * `preload` fetches the payment window as soon as the page (or popup) shows.
  */
-export function useCheckout(onPaid: () => void) {
+export function useCheckout(onPaid: () => void, preload = false) {
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    if (preload) preloadCheckout();
+  }, [preload]);
 
   async function open(
     key: string,
