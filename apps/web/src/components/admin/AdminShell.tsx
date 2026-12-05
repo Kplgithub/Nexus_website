@@ -91,6 +91,7 @@ const NAV: { group: string | null; items: NavItem[] }[] = [
     items: [
       { href: `${ADMIN_PATH}/team`, label: 'Team', icon: 'team', superOnly: true },
       { href: `${ADMIN_PATH}/activity`, label: 'Activity log', icon: 'clock', superOnly: true },
+      { href: `${ADMIN_PATH}/errors`, label: 'Server errors', icon: 'bell', superOnly: true },
       { href: `${ADMIN_PATH}/payments`, label: 'Plans & payments', icon: 'rupee', superOnly: true },
       { href: `${ADMIN_PATH}/alerts`, label: 'Alerts', icon: 'bell', superOnly: true },
       { href: `${ADMIN_PATH}/settings`, label: 'Settings', icon: 'cog', superOnly: true },
