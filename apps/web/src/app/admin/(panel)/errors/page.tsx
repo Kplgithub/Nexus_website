@@ -30,7 +30,11 @@ const SOURCES = [
 ] as const;
 
 const when = (iso: string) =>
-  new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
+  new Date(iso).toLocaleString('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: 'Asia/Kolkata',
+  });
 
 function Inner() {
   const { toast } = useAdmin();
@@ -67,28 +71,55 @@ function Inner() {
       />
       <div className="card mb-4 grid gap-3 p-3 sm:grid-cols-4 sm:p-4">
         <div>
-          <label htmlFor="er-view" className="field-label">Status</label>
-          <select id="er-view" className="field" value={view} onChange={(e) => (setView(e.target.value as typeof view), setPage(1))}>
+          <label htmlFor="er-view" className="field-label">
+            Status
+          </label>
+          <select
+            id="er-view"
+            className="field"
+            value={view}
+            onChange={(e) => (setView(e.target.value as typeof view), setPage(1))}
+          >
             <option value="false">Open</option>
             <option value="true">Resolved</option>
             <option value="">All</option>
           </select>
         </div>
         <div>
-          <label htmlFor="er-src" className="field-label">Type</label>
-          <select id="er-src" className="field" value={source} onChange={(e) => (setSource(e.target.value), setPage(1))}>
+          <label htmlFor="er-src" className="field-label">
+            Type
+          </label>
+          <select
+            id="er-src"
+            className="field"
+            value={source}
+            onChange={(e) => (setSource(e.target.value), setPage(1))}
+          >
             {SOURCES.map(([v, l]) => (
-              <option key={v} value={v}>{l}</option>
+              <option key={v} value={v}>
+                {l}
+              </option>
             ))}
           </select>
         </div>
         <div className="sm:col-span-2">
-          <label htmlFor="er-q" className="field-label">Search message or route</label>
-          <input id="er-q" className="field" value={search} onChange={(e) => (setSearch(e.target.value), setPage(1))} />
+          <label htmlFor="er-q" className="field-label">
+            Search message or route
+          </label>
+          <input
+            id="er-q"
+            className="field"
+            value={search}
+            onChange={(e) => (setSearch(e.target.value), setPage(1))}
+          />
         </div>
       </div>
 
-      {error && <p role="alert" className="rounded-lg bg-danger-50 p-3 text-danger">{error}</p>}
+      {error && (
+        <p role="alert" className="rounded-lg bg-danger-50 p-3 text-danger">
+          {error}
+        </p>
+      )}
       {loading && !data && <Skeleton className="h-72 w-full" />}
       {data?.items.length === 0 && (
         <p className="card p-8 text-center text-ink-muted">No errors for this filter. 🎉</p>
@@ -109,7 +140,11 @@ function Inner() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <button type="button" className="btn btn-outline btn-sm" onClick={() => setOpenId(openId === e._id ? null : e._id)}>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setOpenId(openId === e._id ? null : e._id)}
+                >
                   {openId === e._id ? 'Hide' : 'Details'}
                 </button>
                 <button
@@ -117,7 +152,11 @@ function Inner() {
                   className="btn btn-outline btn-sm"
                   onClick={() =>
                     act(
-                      () => apiFetch(`/admin/errors/${e._id}`, { method: 'PATCH', body: { resolved: !e.resolved } }),
+                      () =>
+                        apiFetch(`/admin/errors/${e._id}`, {
+                          method: 'PATCH',
+                          body: { resolved: !e.resolved },
+                        }),
                       e.resolved ? 'Reopened' : 'Marked resolved',
                     )
                   }
@@ -127,7 +166,9 @@ function Inner() {
               </div>
             </div>
             {openId === e._id && (
-              <pre className="mt-3 max-h-80 overflow-auto rounded-lg bg-surface p-3 text-[11px] leading-relaxed">{e.stack || 'No stack saved.'}</pre>
+              <pre className="mt-3 max-h-80 overflow-auto rounded-lg bg-surface p-3 text-[11px] leading-relaxed">
+                {e.stack || 'No stack saved.'}
+              </pre>
             )}
           </article>
         ))}
@@ -137,15 +178,33 @@ function Inner() {
         <button
           type="button"
           className="btn btn-outline btn-sm"
-          onClick={() => act(() => apiFetch('/admin/errors', { method: 'DELETE' }), 'Resolved errors cleared')}
+          onClick={() =>
+            act(() => apiFetch('/admin/errors', { method: 'DELETE' }), 'Resolved errors cleared')
+          }
         >
           Clear all resolved
         </button>
         {meta && meta.totalPages > 1 && (
           <div className="flex items-center gap-2">
-            <span className="text-ink-muted">Page {meta.page} of {meta.totalPages}</span>
-            <button type="button" className="btn btn-outline btn-sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Newer</button>
-            <button type="button" className="btn btn-outline btn-sm" disabled={page >= meta.totalPages} onClick={() => setPage((p) => p + 1)}>Older</button>
+            <span className="text-ink-muted">
+              Page {meta.page} of {meta.totalPages}
+            </span>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => p - 1)}
+            >
+              Newer
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={page >= meta.totalPages}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Older
+            </button>
           </div>
         )}
       </div>
