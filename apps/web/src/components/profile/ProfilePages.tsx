@@ -177,7 +177,7 @@ export async function profileMetadata(role: ProfileRole, slug: string): Promise<
     title: `${name}: ${role === 'agent' ? 'property agent' : 'builder'} in ${p.city?.name ?? 'Jaipur'}`,
     description:
       p.about?.slice(0, 160) ||
-      `${name} on NEXUS Estate: ${p.counts.sale} for sale, ${p.counts.rent} for rent${role === 'builder' ? `, ${p.counts.projects} projects` : ''}.`,
+      `See ${role === 'builder' ? 'projects and ' : ''}property listings for sale and rent by ${name}, ${role === 'agent' ? 'a property agent' : 'a builder'} in ${p.city?.name ?? 'Jaipur'}, and contact them directly on NEXUS Estate.`,
     path: `${WORDS[role].root}/${p.slug}`,
     image: p.logoUrl ?? undefined,
     index: live > 0,
