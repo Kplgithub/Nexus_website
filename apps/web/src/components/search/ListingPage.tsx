@@ -83,7 +83,9 @@ function pageCopy(scope: Scope, city?: City, locality?: Locality) {
       ? `Flats, houses, villas, plots and commercial spaces for sale${place ? ` in ${place}` : ''}. Verified details, photos and direct enquiries on NEXUS Estate.`
       : scope.deal === 'rent'
         ? `Flats, houses, offices and shops for rent${place ? ` in ${place}` : ''}. Compare rent, deposit and furnishing, then contact owners and agents on NEXUS Estate.`
-        : `Offices, shops and showrooms for sale and rent${place ? ` in ${place}` : ''} on NEXUS Estate.`;
+        : scope.category === 'commercial'
+          ? `Offices, shops and showrooms for sale and rent${place ? ` in ${place}` : ''}. Compare size, price and location, then contact owners and agents on NEXUS Estate.`
+          : `Flats, houses, villas, plots, offices and shops for sale and rent${place ? ` in ${place}` : ''}. Verified details, photos and direct contact with owners and agents on NEXUS Estate.`;
   const shared = scope.deal ? target : undefined;
   return {
     place,

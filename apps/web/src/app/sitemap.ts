@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import type { DealSeo } from '@nexus/shared';
 import {
   getLocations,
   getSitemapBlog,
@@ -54,14 +55,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ] satisfies MetadataRoute.Sitemap
   ).filter(open);
 
+  // Same rule as the page's robots tag (ListingPage): listings, shared intro, or this
+  // deal's own Buy/Rent intro make a location page indexable.
+  type Place = { publishedCount?: number; intro?: string; buySeo?: DealSeo; rentSeo?: DealSeo };
+  const indexable = (p: Place, root: string) =>
+    (p.publishedCount ?? 0) > 0 ||
+    !!p.intro ||
+    !!(root === '/buy' ? p.buySeo?.intro : p.rentSeo?.intro);
   const locationPages: MetadataRoute.Sitemap = cities
     .flatMap((c) =>
       ['/buy', '/rent'].flatMap((root) => [
-        ...((c.publishedCount ?? 0) > 0 || c.intro
+        ...(indexable(c, root)
           ? [{ url: url(`${root}/${c.slug}`), changeFrequency: 'daily' as const, priority: 0.8 }]
           : []),
         ...c.localities
-          .filter((l) => (l.publishedCount ?? 0) > 0 || l.intro)
+          .filter((l) => indexable(l, root))
           .map((l) => ({
             url: url(`${root}/${c.slug}/${l.slug}`),
             changeFrequency: 'daily' as const,
