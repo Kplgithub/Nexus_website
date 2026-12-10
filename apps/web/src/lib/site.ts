@@ -5,10 +5,12 @@ import {
   type SiteSettings,
 } from '@nexus/shared';
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000').replace(
-  /\/$/,
-  '',
-);
+// When NEXT_PUBLIC_SITE_URL is not set at build time (e.g. a fresh server), production builds
+// fall back to the real domain so og:image, canonical and sitemap URLs never point at localhost.
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  (process.env.NODE_ENV === 'production' ? 'https://nexusestate.in' : 'http://localhost:3000')
+).replace(/\/$/, '');
 export const SITE_NOINDEX = process.env.NEXT_PUBLIC_NOINDEX === 'true';
 /** Google Tag Manager container. Set NEXT_PUBLIC_GTM_ID to an empty string to turn it off. */
 export const GTM_ID = (process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-TDXSXMSM').trim();
